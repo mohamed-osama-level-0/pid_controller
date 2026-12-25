@@ -1,6 +1,7 @@
 #ifndef TYPES_H
 #define TYPES_H
 
-typedef double real_n;  // change to float here for microcontroller builds
+// Change this to float if needed on small microcontrollers
+typedef double real_t;
 
 #endif

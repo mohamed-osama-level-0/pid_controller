@@ -20,7 +20,7 @@ The motor itself is modeled as a simple first-order linear system, `dv/dt = (K*u
 
 `test_manual_auto.c` is a second, separate executable that specifically exercises and verifies the MANUAL/AUTOMATIC bumpless-transfer feature and the DIRECT/REVERSE direction feature, printing internal controller state to confirm both work as designed.
 
-`types.h` defines a single typedef, `real_n` (currently `double`), used throughout every file instead of hardcoding a numeric type. This was a deliberate design choice: if this project is later ported to a microcontroller with limited memory and no hardware floating-point unit, the entire codebase's numeric precision can be changed in exactly one place, rather than hunting through every file.
+`types.h` defines a single typedef, `int64_t` (currently `double`), used throughout every file instead of hardcoding a numeric type. This was a deliberate design choice: if this project is later ported to a microcontroller with limited memory and no hardware floating-point unit, the entire codebase's numeric precision can be changed in exactly one place, rather than hunting through every file.
 
 `plot.py` is an optional Python script using matplotlib that reads `output.csv` and produces a graph of velocity versus setpoint over time, alongside the control signal, making the step response and disturbance recovery easy to see visually rather than reading raw numbers.
 

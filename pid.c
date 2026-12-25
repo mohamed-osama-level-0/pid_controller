@@ -1,13 +1,13 @@
 #include "pid.h"
 
 // Helper function
-static real_n SetMax_MinLimits(real_n value, real_n min, real_n max) {
+static real_t SetMax_MinLimits(real_t value, real_t min, real_t max) {
     if (value < min) return min;
     if (value > max) return max;
     return value;
 }
 
-PIDController pid_init(real_n Kp, real_n Ki, real_n Kd) {
+PIDController pid_init(real_t Kp, real_t Ki, real_t Kd) {
     PIDController pid;
     pid.Kp = Kp;
     pid.Ki = Ki;
@@ -22,7 +22,7 @@ PIDController pid_init(real_n Kp, real_n Ki, real_n Kd) {
     pid.output_min = -1e6;
     pid.output_max = 1e6;
 
-    // defulte
+    // defult
     pid.inAuto = true;       // auto
     pid.direction = DIRECT;  // direct
 
@@ -30,8 +30,8 @@ PIDController pid_init(real_n Kp, real_n Ki, real_n Kd) {
 }
 
 void pid_set_limits(PIDController *pid,
-                     real_n integral_min, real_n integral_max,
-                     real_n output_min, real_n output_max) {
+                     real_t integral_min, real_t integral_max,
+                     real_t output_min, real_t output_max) {
     pid->integral_min = integral_min;
     pid->integral_max = integral_max;
     pid->output_min = output_min;
@@ -50,50 +50,57 @@ void pid_set_direction(PIDController *pid, int direction) {
 }
 
 // smooth tarnstion between auto/manual
-void pid_set_mode(PIDController *pid, int mode, real_n current_input, real_n current_output) {
-    bool newAuto = (mode == AUTOMATIC);
+void pid_set_mode(PIDController *pid, int mode, real_t current_input, real_t current_output) {
+    
+    if (mode != AUTOMATIC && mode != MANUAL) {
+        return;
+    }
+    
+    bool newAuto = (mode == AUTOMATIC);//newAuto is true if AUTOMATIC and false if MANUAl
     
     // when switch from manual to auto (Bumpless Transfer)
     if (newAuto && !pid->inAuto) {
         pid->prev_input = current_input;
         pid->integral = current_output; // ITerm = Output
         
-        // to prevent wind-up problem
+        // to prevent wind-up
         pid->integral = SetMax_MinLimits(pid->integral, pid->integral_min, pid->integral_max);
     }
     pid->inAuto = newAuto;
 }
 
-real_n pid_compute(PIDController *pid, real_n setpoint, real_n input, real_n dt) {
+real_t pid_compute(PIDController *pid, real_t setpoint, real_t input, real_t dt) {
     
     // if the program in manual mode, then pid will not be calculated
-    if (!pid->inAuto) {
+    if (!pid->inAuto  || dt <= 0.0) {
         return 0.0; 
     }
 
-    real_n error = setpoint - input;
+    real_t error = setpoint - input;
 
     // Proportional term
-    real_n p_term = pid->Kp * error;
+    real_t p_term = pid->Kp * error;
 
     // Integral term 
     pid->integral += (pid->Ki * error * dt);
     pid->integral = SetMax_MinLimits(pid->integral, pid->integral_min, pid->integral_max);
-    real_n i_term = pid->integral;
+    real_t i_term = pid->integral;
 
     // Derivative term 
-    real_n d_term = 0.0;
+    real_t d_term = 0.0;
+
     if (!pid->initialized) {
-        pid->initialized = 1;
+        pid->initialized = 1; //true
     } else {
-        real_n dInput = input - pid->prev_input;
+        real_t dInput = input - pid->prev_input;
         // dinput to limit the derivative kick
         d_term = -pid->Kd * (dInput / dt); 
     }
+
     pid->prev_input = input;
 
     // Output
-    real_n output = p_term + i_term + d_term;
+    real_t output = p_term + i_term + d_term;
     output = SetMax_MinLimits(output, pid->output_min, pid->output_max);
 
     return output;
